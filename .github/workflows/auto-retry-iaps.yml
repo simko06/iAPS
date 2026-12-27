@@ -1,0 +1,25 @@
+name: Auto-Retry Build iAPS
+
+on:
+  workflow_run:
+    workflows: ["4. Build iAPS"]
+    types:
+      - completed
+
+jobs:
+  retry:
+    if: >
+      github.event.workflow_run.conclusion == 'failure' &&
+      github.event.workflow_run.run_attempt < 41
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      - name: 3 Minuten warten vor erneutem Versuch
+        run: sleep 180
+
+      - name: Nur den fehlgeschlagenen Xcode-Build neu starten
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh run rerun ${{ github.event.workflow_run.id }} --failed --repo ${{ github.repository }}
